@@ -7,11 +7,11 @@ import { RichText } from "@/components/Section"
 import { cn } from "@/lib/utils"
 import { steps, type Actor, type Message, type Step, type TerminalLine } from "@/content"
 
-const actors: { id: Actor; label: string }[] = [
-  { id: "user", label: "User" },
-  { id: "agent", label: "Agent / model" },
-  { id: "client", label: "MCP client" },
-  { id: "server", label: "MCP server" },
+const actors: { id: Actor; label: string; short: string }[] = [
+  { id: "user", label: "User", short: "User" },
+  { id: "agent", label: "Agent / model", short: "Agent" },
+  { id: "client", label: "MCP client", short: "Client" },
+  { id: "server", label: "MCP server", short: "Server" },
 ]
 const col = (a: Actor) => actors.findIndex((x) => x.id === a)
 
@@ -27,8 +27,8 @@ function StepMarker({
   children?: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  // Fires when the step card crosses the vertical middle of the viewport.
-  const inView = useInView(ref, { margin: "-50% 0px -50% 0px" })
+  // Fires when the step crosses 60% of the viewport height, which on mobile is below the pinned panel.
+  const inView = useInView(ref, { margin: "-60% 0px -40% 0px" })
   useEffect(() => {
     if (inView) onActive(index)
   }, [inView, index, onActive])
@@ -62,7 +62,7 @@ function TerminalView({ active }: { active: number }) {
       <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-2 text-xs text-zinc-400">
         <Terminal className="size-3.5" /> coding agent
       </div>
-      <div ref={ref} className="h-56 space-y-1.5 overflow-y-auto p-4 font-mono text-[13px] leading-relaxed">
+      <div ref={ref} className="h-32 space-y-1.5 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed md:h-56 md:p-4 md:text-[13px]">
         <AnimatePresence initial={false}>
           {lines.map((l, i) => (
             <motion.div
@@ -127,12 +127,19 @@ function Arrow({ m, i }: { m: Message; i: number }) {
         />
         <div
           className={cn(
-            "absolute -top-5 font-mono text-[11px] whitespace-nowrap text-muted-foreground",
+            "absolute -top-5 font-mono text-[9px] whitespace-nowrap text-muted-foreground md:text-[11px]",
             // Server-side labels are long; let them extend left over the empty lanes.
             Math.max(a, b) === actors.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
           )}
         >
-          {m.label}
+          {m.short ? (
+            <>
+              <span className="md:hidden">{m.short}</span>
+              <span className="hidden md:inline">{m.label}</span>
+            </>
+          ) : (
+            m.label
+          )}
         </div>
       </div>
     </motion.div>
@@ -141,11 +148,14 @@ function Arrow({ m, i }: { m: Message; i: number }) {
 
 function Sequence({ step, active }: { step: Step; active: number }) {
   return (
-    <div className="relative rounded-xl border bg-card p-3">
+    <div className="relative overflow-hidden rounded-xl border bg-card p-3">
       <div className="grid grid-cols-4 text-center text-xs font-medium">
         {actors.map((a) => (
           <div key={a.id}>
-            <span className="rounded-md border bg-background px-2 py-1">{a.label}</span>
+            <span className="rounded-md border bg-background px-2 py-1 whitespace-nowrap">
+              <span className="md:hidden">{a.short}</span>
+              <span className="hidden md:inline">{a.label}</span>
+            </span>
           </div>
         ))}
       </div>
@@ -177,22 +187,30 @@ function Sequence({ step, active }: { step: Step; active: number }) {
 function StatusStrip({ step }: { step: Step }) {
   const stageNames = ["build", "lint", "test"] as const
   return (
-    <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-3 text-xs">
+    <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2 text-xs md:gap-3">
       <Card size="sm" className="gap-1">
         <CardContent className="space-y-1">
-          <div className="text-muted-foreground">Task · tasks/get</div>
-          <Badge variant={step.status === "completed" ? "secondary" : "default"} className="font-mono">
+          <div className="text-muted-foreground">
+            Task<span className="hidden md:inline"> · tasks/get</span>
+          </div>
+          <Badge
+            variant={step.status === "completed" ? "secondary" : "default"}
+            className="font-mono text-[10px] md:text-xs"
+          >
             {step.status}
           </Badge>
         </CardContent>
       </Card>
       <Card size="sm" className="gap-1">
         <CardContent className="space-y-1">
-          <div className="text-muted-foreground">Event stream</div>
+          <div className="text-muted-foreground">
+            <span className="hidden md:inline">Event s</span>
+            <span className="md:hidden">S</span>tream
+          </div>
           <Badge
             variant="outline"
             className={cn(
-              "font-mono",
+              "font-mono text-[10px] md:text-xs",
               step.stream === "active" && "border-amber-500 text-amber-600 dark:text-amber-400",
             )}
           >
@@ -212,7 +230,7 @@ function StatusStrip({ step }: { step: Step }) {
                   key={s}
                   layout
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 font-mono",
+                    "inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[10px] md:px-1.5 md:text-xs",
                     !r && "bg-muted text-muted-foreground",
                     r === "passed" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
                     r === "failed" && "bg-red-500/15 text-red-700 dark:text-red-400",
@@ -236,7 +254,9 @@ export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
   const [active, setActive] = useState(0)
   const step = steps[active]
   return (
-    <div className="grid gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    // Flex column below md: sticky only works within the parent element, so the
+    // pinned panel and the steps must share one container rather than separate grid rows.
+    <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
       <div className="order-2 md:order-1">
         {steps.map((_, i) => (
           <StepMarker key={i} index={i} active={i === active} onActive={setActive}>
@@ -244,12 +264,12 @@ export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
           </StepMarker>
         ))}
       </div>
-      <div className="order-1 md:order-2">
-        <div className="sticky top-[8svh] space-y-4 md:top-[12svh]">
+      <div className="sticky top-0 z-10 order-1 -mx-6 bg-background/95 px-6 pt-3 pb-3 backdrop-blur md:static md:order-2 md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <div className="space-y-3 md:sticky md:top-[12svh] md:space-y-4">
           <TerminalView active={active} />
           <Sequence step={step} active={active} />
           <StatusStrip step={step} />
-          <div className="flex gap-1">
+          <div className="hidden gap-1 md:flex">
             {steps.map((_, i) => (
               <div
                 key={i}

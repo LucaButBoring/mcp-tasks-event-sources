@@ -8,10 +8,10 @@ export interface Message {
   from: Actor
   to: Actor
   label: string
+  /** shorter label for narrow screens */
+  short?: string
   /** async notification (dashed) */
   async?: boolean
-  /** note rendered over an actor instead of an arrow */
-  note?: boolean
 }
 
 export interface TerminalLine {
@@ -57,6 +57,7 @@ export const steps: Step[] = [
         from: "server",
         to: "client",
         label: "CreateTaskResult { taskId, status: working, eventSource }",
+        short: "CreateTaskResult { eventSource }",
       },
     ],
     status: "working",
@@ -72,8 +73,9 @@ export const steps: Step[] = [
         from: "client",
         to: "server",
         label: "events/stream { name, params, cursor: initialCursor }",
+        short: "events/stream { cursor }",
       },
-      { from: "server", to: "client", label: "notifications/events/active", async: true },
+      { from: "server", to: "client", label: "notifications/events/active", short: "events/active", async: true },
     ],
     status: "working",
     stages: {},
@@ -87,7 +89,7 @@ export const steps: Step[] = [
       { kind: "agent", text: "Build passed (42s). Lint and tests running…" },
     ],
     messages: [
-      { from: "server", to: "client", label: "events/event { stage: build, passed }", async: true },
+      { from: "server", to: "client", label: "events/event { stage: build, passed }", short: "event: build passed", async: true },
       { from: "client", to: "agent", label: "event → model" },
     ],
     status: "working",
@@ -102,7 +104,7 @@ export const steps: Step[] = [
       { kind: "agent", text: "Lint passed (8s). Tests still running…" },
     ],
     messages: [
-      { from: "server", to: "client", label: "events/event { stage: lint, passed }", async: true },
+      { from: "server", to: "client", label: "events/event { stage: lint, passed }", short: "event: lint passed", async: true },
       { from: "client", to: "agent", label: "event → model" },
     ],
     status: "working",
@@ -118,7 +120,7 @@ export const steps: Step[] = [
       { kind: "tool", text: "read_file(auth_test.go)" },
     ],
     messages: [
-      { from: "server", to: "client", label: "events/event { stage: test, failed }", async: true },
+      { from: "server", to: "client", label: "events/event { stage: test, failed }", short: "event: test failed", async: true },
       { from: "client", to: "agent", label: "event → model" },
     ],
     status: "working",
@@ -130,9 +132,9 @@ export const steps: Step[] = [
     note: "The server terminates the stream at a terminal status. The client still reads the outcome from `tasks/get`; the two may arrive in either order.",
     terminal: [{ kind: "status", text: "stream terminated · task ci-001 completed" }],
     messages: [
-      { from: "server", to: "client", label: "notifications/events/terminated", async: true },
+      { from: "server", to: "client", label: "notifications/events/terminated", short: "events/terminated", async: true },
       { from: "client", to: "server", label: "tasks/get { taskId }" },
-      { from: "server", to: "client", label: "{ status: completed, result }" },
+      { from: "server", to: "client", label: "{ status: completed, result }", short: "completed" },
     ],
     status: "completed",
     stages: { build: "passed", lint: "passed", test: "failed" },
