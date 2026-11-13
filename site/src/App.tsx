@@ -118,7 +118,7 @@ export default function App() {
       >
         <div className="grid items-start gap-8 md:grid-cols-[3fr_2fr]">
           <Reveal>
-            <pre className="overflow-x-auto rounded-xl border bg-zinc-950 p-5 font-mono text-[13px] leading-relaxed text-zinc-300 shadow-xl">
+            <pre className="overflow-x-auto rounded-xl border bg-zinc-950 dark:border-zinc-800 p-5 font-mono text-[13px] leading-relaxed text-zinc-300 shadow-xl">
               {createTaskResult.split("\n").map((line, i) => {
                 const hl = i >= 5 && i <= 9
                 return (

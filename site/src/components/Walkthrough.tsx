@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useInView } from "motion/react"
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 import { Check, Radio, Terminal, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -54,11 +54,15 @@ function TerminalView({ active }: { active: number }) {
     .slice(0, active + 1)
     .flatMap((s, i) => s.terminal.map((l) => ({ ...l, step: i })))
   const ref = useRef<HTMLDivElement>(null)
+  const reduceMotion = useReducedMotion()
   useEffect(() => {
-    ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: "smooth" })
-  }, [active])
+    ref.current?.scrollTo({
+      top: ref.current.scrollHeight,
+      behavior: reduceMotion ? "auto" : "smooth",
+    })
+  }, [active, reduceMotion])
   return (
-    <div className="overflow-hidden rounded-xl border bg-zinc-950 text-zinc-100 shadow-xl">
+    <div className="overflow-hidden rounded-xl border bg-zinc-950 text-zinc-100 shadow-xl dark:border-zinc-800">
       <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-2 text-xs text-zinc-400">
         <Terminal className="size-3.5" /> coding agent
       </div>
@@ -97,24 +101,29 @@ function Arrow({ m, i }: { m: Message; i: number }) {
   const width = Math.abs(a - b)
   const rightward = b > a
   // Lanes sit at the center of 4 equal columns: 12.5%, 37.5%, ...
+  // Each arrow draws from sender to receiver, then its head and label appear.
+  const start = i * 0.35
+  const draw = 0.3
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: i * 0.25 }}
-      className="relative h-11"
-    >
+    <div className="relative h-11">
       <div
         className="absolute top-6"
         style={{ left: `${12.5 + left * 25}%`, width: `${width * 25}%` }}
       >
-        <div
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: start, duration: draw, ease: "easeOut" }}
           className={cn(
             "h-0 border-t-2",
+            rightward ? "origin-left" : "origin-right",
             m.async ? "border-dashed border-amber-500" : "border-foreground/70",
           )}
         />
-        <div
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: start + draw * 0.8, duration: 0.1 }}
           className={cn(
             "absolute -top-[5px] size-0 border-y-[5px] border-y-transparent",
             rightward
@@ -125,7 +134,10 @@ function Arrow({ m, i }: { m: Message; i: number }) {
               : rightward ? "border-l-foreground/70" : "border-r-foreground/70",
           )}
         />
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: 3 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: start + draw * 0.5, duration: 0.2 }}
           className={cn(
             "absolute -top-5 font-mono text-[9px] whitespace-nowrap text-muted-foreground md:text-[11px]",
             // Server-side labels are long; let them extend left over the empty lanes.
@@ -140,9 +152,9 @@ function Arrow({ m, i }: { m: Message; i: number }) {
           ) : (
             m.label
           )}
-        </div>
+        </motion.div>
       </div>
-    </motion.div>
+    </div>
   )
 }
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- Source for public/og.png; render with `node scripts/og.mjs`. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        background: #0a0a0a;
+        color: #fafafa;
+        font-family: "Geist Variable", -apple-system, "Helvetica Neue", sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 96px;
+        box-sizing: border-box;
+      }
+      .tags { display: flex; gap: 12px; margin-bottom: 36px; }
+      .tag {
+        border: 1px solid #3f3f46;
+        border-radius: 999px;
+        padding: 6px 16px;
+        font-size: 22px;
+        color: #d4d4d8;
+      }
+      h1 { font-size: 104px; letter-spacing: -0.04em; margin: 0 0 28px; line-height: 1; }
+      p { font-size: 34px; color: #a1a1aa; margin: 0; max-width: 900px; line-height: 1.35; }
+      .lane {
+        position: absolute;
+        left: 96px;
+        right: 96px;
+        bottom: 84px;
+        height: 2px;
+        background: #27272a;
+      }
+      .dot {
+        position: absolute;
+        top: -11px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #fafafa;
+      }
+      .ev { background: #f59e0b; }
+    </style>
+  </head>
+  <body>
+    <div class="tags"><span class="tag">Draft SEP</span><span class="tag">Tasks × Events</span></div>
+    <h1>Task Event Sources</h1>
+    <p>Delivering intermediate results from a running MCP task to the model through an Events subscription.</p>
+    <div class="lane">
+      <span class="dot" style="left: 0"></span>
+      <span class="dot ev" style="left: 28%"></span>
+      <span class="dot ev" style="left: 48%"></span>
+      <span class="dot ev" style="left: 70%"></span>
+      <span class="dot" style="left: calc(100% - 24px)"></span>
+    </div>
+  </body>
+</html>
