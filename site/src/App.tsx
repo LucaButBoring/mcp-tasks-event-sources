@@ -22,7 +22,7 @@ function ProgressBar() {
 
 function Hero() {
   return (
-    <section className="relative mx-auto flex min-h-svh max-w-6xl snap-start flex-col justify-center gap-8 px-6">
+    <section className="relative mx-auto flex min-h-[85svh] max-w-6xl flex-col justify-center gap-8 px-6">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -149,7 +149,7 @@ export default function App() {
         </div>
       </Section>
 
-      <section id="walkthrough" className="mx-auto w-full max-w-6xl px-6 pt-24">
+      <section id="walkthrough" className="mx-auto w-full max-w-6xl px-6 pt-16 md:pt-24">
         <Reveal className="max-w-2xl space-y-3">
           <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
             Example

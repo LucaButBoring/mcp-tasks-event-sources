@@ -21,7 +21,7 @@ export function Section({
     <section
       id={id}
       className={cn(
-        "relative mx-auto flex min-h-svh w-full max-w-6xl snap-start flex-col justify-center gap-10 px-6 py-24",
+        "relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-16 md:py-24",
         className,
       )}
     >

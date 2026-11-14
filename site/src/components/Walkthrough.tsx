@@ -18,11 +18,13 @@ const col = (a: Actor) => actors.findIndex((x) => x.id === a)
 function StepMarker({
   index,
   active,
+  passed,
   onActive,
   children,
 }: {
   index: number
   active: boolean
+  passed: boolean
   onActive: (i: number) => void
   children?: React.ReactNode
 }) {
@@ -34,8 +36,24 @@ function StepMarker({
   }, [inView, index, onActive])
   const step = steps[index]
   return (
-    <div ref={ref} className="flex min-h-[70svh] items-center">
-      <div className={cn("space-y-2 transition-opacity duration-300", !active && "opacity-30")}>
+    <div ref={ref} className="relative flex min-h-[70svh] items-center">
+      {/* Marker on the progress line, centered on the step's vertical midpoint. */}
+      <span
+        className={cn(
+          "absolute top-1/2 -left-[28px] hidden size-3 -translate-y-1/2 rounded-full border-2 transition-colors duration-300 md:block",
+          active
+            ? "border-primary bg-primary"
+            : passed
+              ? "border-primary bg-background"
+              : "border-border bg-background",
+        )}
+      />
+      <div
+        className={cn(
+          "space-y-2 transition-opacity duration-300",
+          !active && (passed ? "opacity-40" : "opacity-25"),
+        )}
+      >
         <span className="font-mono text-xs text-muted-foreground">
           {String(index + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
         </span>
@@ -268,10 +286,26 @@ export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
   return (
     // Flex column below md: sticky only works within the parent element, so the
     // pinned panel and the steps must share one container rather than separate grid rows.
-    <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
-      <div className="order-2 md:order-1">
+    <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
+      <div className="relative order-2 md:order-1 md:pl-8">
+        {/* Progress line: each step occupies an equal share, and markers sit at each
+            share's midpoint, so the fill ends at the active marker. */}
+        <div className="absolute top-0 bottom-0 left-[9px] hidden w-0.5 bg-border md:block">
+          <motion.div
+            className="w-full origin-top bg-primary"
+            initial={false}
+            animate={{ height: `${((active + 0.5) / steps.length) * 100}%` }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+          />
+        </div>
         {steps.map((_, i) => (
-          <StepMarker key={i} index={i} active={i === active} onActive={setActive}>
+          <StepMarker
+            key={i}
+            index={i}
+            active={i === active}
+            passed={i < active}
+            onActive={setActive}
+          >
             {i === steps.length - 1 ? footer : null}
           </StepMarker>
         ))}
