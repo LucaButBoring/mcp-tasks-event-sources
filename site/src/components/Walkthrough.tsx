@@ -54,8 +54,8 @@ function StepMarker({
           !active && (passed ? "opacity-40" : "opacity-25"),
         )}
       >
-        <span className="font-mono text-xs text-muted-foreground">
-          {String(index + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}
+        <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase tabular-nums">
+          Step {index + 1} of {steps.length}
         </span>
         <h3 className="text-2xl font-semibold tracking-tight">{step.title}</h3>
         <p className="max-w-sm text-muted-foreground">
@@ -311,20 +311,23 @@ export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
         ))}
       </div>
       <div className="sticky top-0 z-10 order-1 -mx-6 bg-background/95 px-6 pt-3 pb-3 backdrop-blur md:static md:order-2 md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <div className="space-y-3 md:sticky md:top-[12svh] md:space-y-4">
-          <TerminalView active={active} />
-          <Sequence step={step} active={active} />
-          <StatusStrip step={step} />
-          <div className="hidden gap-1 md:flex">
-            {steps.map((_, i) => (
-              <div
-                key={i}
-                className={cn(
-                  "h-1 flex-1 rounded-full transition-colors",
-                  i <= active ? "bg-primary" : "bg-muted",
-                )}
-              />
-            ))}
+        {/* On desktop, a viewport-tall sticky box centers the panel vertically. */}
+        <div className="md:sticky md:top-0 md:flex md:h-svh md:flex-col md:justify-center">
+          <div className="space-y-3 md:space-y-4">
+            <TerminalView active={active} />
+            <Sequence step={step} active={active} />
+            <StatusStrip step={step} />
+            <div className="hidden gap-1 md:flex">
+              {steps.map((_, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "h-1 flex-1 rounded-full transition-colors",
+                    i <= active ? "bg-primary" : "bg-muted",
+                  )}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>
