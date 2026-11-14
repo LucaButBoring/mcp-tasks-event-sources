@@ -1,4 +1,11 @@
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from "motion/react"
 import { useEffect, useRef, useState } from "react"
 import { Check, Radio, Terminal, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -29,8 +36,8 @@ function StepMarker({
   children?: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  // Fires when the step crosses 60% of the viewport height, which on mobile is below the pinned panel.
-  const inView = useInView(ref, { margin: "-60% 0px -40% 0px" })
+  // Fires when the step crosses just below the vertical middle of the viewport.
+  const inView = useInView(ref, { margin: "-55% 0px -45% 0px" })
   useEffect(() => {
     if (inView) onActive(index)
   }, [inView, index, onActive])
@@ -40,7 +47,7 @@ function StepMarker({
       {/* Marker on the progress line, centered on the step's vertical midpoint. */}
       <span
         className={cn(
-          "absolute top-1/2 -left-[28px] hidden size-3 -translate-y-1/2 rounded-full border-2 transition-colors duration-300 md:block",
+          "absolute top-1/2 -left-[28px] size-3 -translate-y-1/2 rounded-full border-2 transition-colors duration-300",
           active
             ? "border-primary bg-primary"
             : passed
@@ -279,18 +286,15 @@ function StatusStrip({ step }: { step: Step }) {
   )
 }
 
-/** `footer` renders under the final step's text. */
-export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
+/** Desktop layout: step text scrolls on the left, the panel stays pinned on the right. */
+function DesktopWalkthrough({ footer }: { footer?: React.ReactNode }) {
   const [active, setActive] = useState(0)
-  const step = steps[active]
   return (
-    // Flex column below md: sticky only works within the parent element, so the
-    // pinned panel and the steps must share one container rather than separate grid rows.
-    <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
-      <div className="relative order-2 md:order-1 md:pl-8">
+    <div className="hidden md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
+      <div className="relative order-1 pl-8">
         {/* Progress line: each step occupies an equal share, and markers sit at each
             share's midpoint, so the fill ends at the active marker. */}
-        <div className="absolute top-0 bottom-0 left-[9px] hidden w-0.5 bg-border md:block">
+        <div className="absolute top-0 bottom-0 left-[9px] w-0.5 bg-border">
           <motion.div
             className="w-full origin-top bg-primary"
             initial={false}
@@ -310,27 +314,130 @@ export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
           </StepMarker>
         ))}
       </div>
-      <div className="sticky top-0 z-10 order-1 -mx-6 bg-background/95 px-6 pt-3 pb-3 backdrop-blur md:static md:order-2 md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        {/* On desktop, a viewport-tall sticky box centers the panel vertically. */}
-        <div className="md:sticky md:top-0 md:flex md:h-svh md:flex-col md:justify-center">
-          <div className="space-y-3 md:space-y-4">
-            <TerminalView active={active} />
-            <Sequence step={step} active={active} />
-            <StatusStrip step={step} />
-            <div className="hidden gap-1 md:flex">
-              {steps.map((_, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "h-1 flex-1 rounded-full transition-colors",
-                    i <= active ? "bg-primary" : "bg-muted",
-                  )}
-                />
-              ))}
-            </div>
-          </div>
+      <div className="order-2">
+        {/* A viewport-tall sticky box centers the panel vertically. */}
+        <div className="sticky top-0 flex h-svh flex-col justify-center">
+          <Panel active={active} />
         </div>
       </div>
     </div>
+  )
+}
+
+/** Terminal, sequence diagram, status strip, and segmented progress for one step. */
+function Panel({ active }: { active: number }) {
+  const step = steps[active]
+  return (
+    <div className="space-y-3 md:space-y-4">
+      <TerminalView active={active} />
+      <Sequence step={step} active={active} />
+      <StatusStrip step={step} />
+      <div className="flex gap-1">
+        {steps.map((_, i) => (
+          <div
+            key={i}
+            className={cn(
+              "h-1 flex-1 rounded-full transition-colors",
+              i <= active ? "bg-primary" : "bg-muted",
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Phone layout: one screen-tall frame stays pinned while the page scrolls through
+ * a section that is one screen tall per step. Scroll position picks the step.
+ */
+function MobileStage({ footer }: { footer?: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] })
+  useMotionValueEvent(scrollYProgress, "change", (p) => {
+    setActive(Math.min(steps.length - 1, Math.max(0, Math.round(p * (steps.length - 1)))))
+  })
+  // Once scrolling stops inside the pinned range, ease to the nearest step. Past the
+  // last step the stage unpins and the page scrolls freely, so there's no trap at the end.
+  const reduceMotion = useReducedMotion()
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let touching = false
+    const settle = () => {
+      const el = ref.current
+      if (!el || touching || el.offsetHeight === 0) return
+      const stepHeight = el.offsetHeight / steps.length
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const offset = window.scrollY - top
+      const lastStep = steps.length - 1
+      if (offset <= 0 || offset >= lastStep * stepHeight) return
+      const target = top + Math.round(offset / stepHeight) * stepHeight
+      if (Math.abs(target - window.scrollY) < 2) return
+      window.scrollTo({ top: target, behavior: reduceMotion ? "auto" : "smooth" })
+    }
+    const onScroll = () => {
+      clearTimeout(timer)
+      timer = setTimeout(settle, 140)
+    }
+    const onTouchStart = () => {
+      touching = true
+      clearTimeout(timer)
+    }
+    const onTouchEnd = () => {
+      touching = false
+      onScroll()
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("touchstart", onTouchStart, { passive: true })
+    window.addEventListener("touchend", onTouchEnd, { passive: true })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("touchstart", onTouchStart)
+      window.removeEventListener("touchend", onTouchEnd)
+    }
+  }, [reduceMotion])
+  const step = steps[active]
+  return (
+    <div
+      ref={ref}
+      data-mobile-stage
+      className="relative md:hidden"
+      style={{ height: `${steps.length * 100}svh` }}
+    >
+      <div className="sticky top-0 flex h-svh flex-col justify-between gap-4 py-6">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={active}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-2"
+          >
+            <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase tabular-nums">
+              Step {active + 1} of {steps.length}
+            </span>
+            <h3 className="text-xl font-semibold tracking-tight">{step.title}</h3>
+            <p className="text-sm text-muted-foreground">
+              <RichText text={step.note} />
+            </p>
+            {active === steps.length - 1 && footer && <div className="pt-2">{footer}</div>}
+          </motion.div>
+        </AnimatePresence>
+        <Panel active={active} />
+      </div>
+    </div>
+  )
+}
+
+/** `footer` renders under the final step's text. */
+export function Walkthrough({ footer }: { footer?: React.ReactNode }) {
+  return (
+    <>
+      <DesktopWalkthrough footer={footer} />
+      <MobileStage footer={footer} />
+    </>
   )
 }

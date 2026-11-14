@@ -1,5 +1,6 @@
 import { motion } from "motion/react"
 import { Bot, EyeOff, Radio } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 /**
  * Two horizontal lanes over the life of one task: without an event source the
@@ -34,10 +35,12 @@ function Turn({ at, label, delay }: { at: number; label: string; delay: number }
 function Lane({
   title,
   icon,
+  caption,
   children,
 }: {
   title: string
   icon: React.ReactNode
+  caption?: string
   children: React.ReactNode
 }) {
   return (
@@ -50,7 +53,16 @@ function Lane({
         {/* Inset so end markers and their labels stay within the card. */}
         <div className="absolute inset-x-12 top-1/2 h-px bg-border" />
         <div className="absolute inset-x-12 inset-y-0">{children}</div>
+        {caption && (
+          <span className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 rounded bg-background px-2 font-mono text-xs text-muted-foreground md:block">
+            {caption}
+          </span>
+        )}
       </div>
+      {/* Too wide to fit on the track at phone widths, so it moves below. */}
+      {caption && (
+        <p className="font-mono text-xs text-muted-foreground md:hidden">{caption}</p>
+      )}
     </div>
   )
 }
@@ -58,7 +70,11 @@ function Lane({
 export function Timeline() {
   return (
     <div className="space-y-8">
-      <Lane title="Polling only" icon={<EyeOff className="size-4 text-muted-foreground" />}>
+      <Lane
+        title="Polling only"
+        icon={<EyeOff className="size-4 text-muted-foreground" />}
+        caption="only statusMessage is visible to the model"
+      >
         <Turn at={0} label="tools/call" delay={0} />
         <motion.div
           initial={{ scaleX: 0 }}
@@ -74,15 +90,16 @@ export function Timeline() {
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             transition={{ delay: 0.4 + i * 0.12 }}
-            className="absolute top-3 -translate-x-1/2 font-mono text-[10px] text-muted-foreground"
+            className={cn(
+              "absolute top-3 -translate-x-1/2 font-mono text-[10px] text-muted-foreground",
+              // Phones show every other tick so the labels don't collide.
+              i % 2 === 1 && "hidden md:block",
+            )}
             style={{ left: `${at}%` }}
           >
             tasks/get
           </motion.div>
         ))}
-        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-background px-2 font-mono text-xs text-muted-foreground">
-          only statusMessage is visible to the model
-        </span>
         <Turn at={100} label="result" delay={1.4} />
       </Lane>
 
