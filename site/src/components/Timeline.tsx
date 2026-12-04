@@ -3,7 +3,7 @@ import { Bot, EyeOff, Radio } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /**
- * Two horizontal lanes over the life of one task: without an event source the
+ * Two horizontal lanes over the life of one task: without an event stream the
  * model only gets turns at creation and completion; with one, each event is a turn.
  */
 const events = [
@@ -103,7 +103,7 @@ export function Timeline() {
         <Turn at={100} label="result" delay={1.4} />
       </Lane>
 
-      <Lane title="With an event source" icon={<Radio className="size-4 text-primary" />}>
+      <Lane title="With an event stream" icon={<Radio className="size-4 text-primary" />}>
         <Turn at={0} label="tools/call" delay={0} />
         {events.map((e, i) => (
           <Turn key={e.at} at={e.at} label={e.label} delay={0.4 + i * 0.3} />

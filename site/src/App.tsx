@@ -33,7 +33,7 @@ function Hero() {
           <Badge variant="outline">Draft SEP</Badge>
           <Badge variant="outline">Tasks × Events</Badge>
         </div>
-        <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">Task Event Sources</h1>
+        <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">Task Event Streams</h1>
         <p className="max-w-xl text-xl text-muted-foreground">
           A proposal to deliver intermediate results from a running task to the model through an
           Events subscription.
@@ -72,8 +72,8 @@ export default function App() {
         title="Tools can return tasks"
         sub={
           <>
-            A tool call may return a task, which the client polls with <Code>tasks/get</Code> until
-            it reaches a terminal status.{" "}
+            A tool call may return a task: a unit of asynchronous work, comparable to a job, which
+            the client polls with <Code>tasks/get</Code> until it reaches a terminal status.{" "}
             <a className="underline underline-offset-4" href={TASKS_URL}>
               SEP-2663
             </a>
@@ -114,7 +114,7 @@ export default function App() {
             One optional field on <Code>CreateTaskResult</Code>
           </>
         }
-        sub="The field references an Events subscription. Servers include it only when both sides have declared the Events capability."
+        sub="The field references an Events subscription. Servers include it only when both sides support the Events extension."
       >
         <div className="grid items-start gap-8 md:grid-cols-[3fr_2fr]">
           <Reveal>

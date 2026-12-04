@@ -46,8 +46,8 @@ export const steps: Step[] = [
     stream: "none",
   },
   {
-    title: "The server creates a task with an event source",
-    note: "The `CreateTaskResult` starts in `working`. Its `eventSource` names the event type and subscription input for this task.",
+    title: "The server creates a task with an event stream",
+    note: "The `CreateTaskResult` starts in `working`. Its `eventStream` names the event type and subscription arguments for this task.",
     terminal: [
       { kind: "tool", text: "run_ci → task ci-001 (working)" },
       { kind: "agent", text: "CI pipeline started." },
@@ -56,8 +56,8 @@ export const steps: Step[] = [
       {
         from: "server",
         to: "client",
-        label: "CreateTaskResult { taskId, status: working, eventSource }",
-        short: "CreateTaskResult { eventSource }",
+        label: "CreateTaskResult { taskId, status: working, eventStream }",
+        short: "CreateTaskResult { eventStream }",
       },
     ],
     status: "working",
@@ -65,14 +65,14 @@ export const steps: Step[] = [
     stream: "none",
   },
   {
-    title: "The client subscribes to the event source",
-    note: "The client calls `events/stream` with the given `name` and `input`. Passing `initialCursor` replays events emitted before the subscription was established.",
+    title: "The client subscribes to the event stream",
+    note: "The client calls `events/stream` with the given `name` and `arguments`. Passing `initialCursor` replays events emitted before the subscription was established.",
     terminal: [{ kind: "status", text: "subscribed · ci.stage_results" }],
     messages: [
       {
         from: "client",
         to: "server",
-        label: "events/stream { name, params, cursor: initialCursor }",
+        label: "events/stream { name, arguments, cursor: initialCursor }",
         short: "events/stream { cursor }",
       },
       { from: "server", to: "client", label: "notifications/events/active", short: "events/active", async: true },
@@ -129,7 +129,7 @@ export const steps: Step[] = [
   },
   {
     title: "The task completes and the stream ends",
-    note: "The server terminates the stream at a terminal status. The client still reads the outcome from `tasks/get`; the two may arrive in either order.",
+    note: "The server ends the subscription after delivering the task's last event. The client still reads the outcome from `tasks/get`; the two may arrive in either order.",
     terminal: [{ kind: "status", text: "stream terminated · task ci-001 completed" }],
     messages: [
       { from: "server", to: "client", label: "notifications/events/terminated", short: "events/terminated", async: true },
@@ -161,16 +161,16 @@ export const createTaskResult = `{
   "taskId": "ci-001",
   "status": "working",
   "pollIntervalMs": 15000,
-  "eventSource": {
+  "eventStream": {
     "name": "ci.stage_results",
-    "input": { "taskId": "ci-001" },
+    "arguments": { "taskId": "ci-001" },
     "initialCursor": "evt-cursor-0"
   }
 }`
 
 export const fieldNotes = [
   { field: "name", text: "The event type, as listed by `events/list`." },
-  { field: "input", text: "Subscription input, valid against the event type's `inputSchema`." },
+  { field: "arguments", text: "Subscription arguments, valid against the event type's `inputSchema`." },
   {
     field: "initialCursor?",
     text: "The stream position at task creation, used to replay earlier events. Omitted if the event type does not support replay.",
